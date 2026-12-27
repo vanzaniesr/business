@@ -1,189 +1,328 @@
+// Ubah nomor WhatsApp bisnis Anda di sini (format internasional tanpa tanda + atau 0 di depan)
+const WHATSAPP_NUMBER = '6281234567890';
+
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Tahun otomatis di footer
+  initFooterYear();
+  initSmartImages();
+  initMobileNav();
+  initScrollEffects();
+  initScrollSpy();
+  initProductFilter();
+  initOrderTriggers();
+  initFaqAccordion();
+  initContactForm();
+  initRevealAnimation();
+});
+
+// 1. Tahun otomatis di footer
+function initFooterYear() {
   const yearEl = document.getElementById('year');
   if (yearEl) {
     yearEl.textContent = new Date().getFullYear();
   }
+}
 
-  // 2. Mobile Hamburger Menu
+// 2. Smart Image Loader: otomatis coba ekstensi lain jika .jpg gagal, plus fallback visual rapi
+function initSmartImages() {
+  const fallbackExts = ['.jpeg', '.png', '.JPG', '.JPEG', '.PNG', '.webp', '.jpg.jpg'];
+
+  const createPlaceholderSvg = (label) => {
+    const safeLabel = (label || 'Lumina Candle').replace(/[<>&"]/g, '');
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F3ECE1"/>
+            <stop offset="100%" stop-color="#E5D5C3"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="450" fill="url(#bg)"/>
+        <rect x="245" y="170" width="110" height="145" rx="14" fill="#A85D3B" opacity="0.88"/>
+        <ellipse cx="300" cy="170" rx="55" ry="12" fill="#C98A68"/>
+        <path d="M300 112 C314 134 314 152 300 160 C286 152 286 134 300 112 Z" fill="#E8B96A"/>
+        <text x="300" y="365" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#5A4A3E">${safeLabel}</text>
+      </svg>`;
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+  };
+
+  const tryNextSource = (img) => {
+    const base = img.dataset.base;
+    let index = parseInt(img.dataset.fallbackIndex || '0', 10);
+
+    if (base && index < fallbackExts.length) {
+      img.dataset.fallbackIndex = String(index + 1);
+      img.src = `${base}${fallbackExts[index]}`;
+    } else if (!img.dataset.placeholderApplied) {
+      img.dataset.placeholderApplied = 'true';
+      img.src = createPlaceholderSvg(img.alt);
+    }
+  };
+
+  document.querySelectorAll('img.smart-img').forEach((img) => {
+    img.addEventListener('error', () => tryNextSource(img));
+
+    // Tangani kasus gambar sudah gagal dimuat sebelum DOMContentLoaded selesai
+    if (img.complete && img.naturalWidth === 0) {
+      tryNextSource(img);
+    }
+  });
+}
+
+// 3. Mobile Hamburger Menu + tutup dengan klik link / tombol Escape
+function initMobileNav() {
   const hamburger = document.getElementById('hamburger');
   const navMenu = document.getElementById('navMenu');
+  if (!hamburger || !navMenu) return;
 
-  if (hamburger && navMenu) {
-    hamburger.addEventListener('click', () => {
-      const isOpen = navMenu.classList.toggle('open');
-      hamburger.classList.toggle('open', isOpen);
-      hamburger.setAttribute('aria-expanded', String(isOpen));
-    });
+  const closeMenu = () => {
+    navMenu.classList.remove('open');
+    hamburger.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
+  };
 
-    // Tutup menu otomatis saat link diklik
-    navMenu.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => {
-        navMenu.classList.remove('open');
-        hamburger.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
-      });
-    });
-  }
+  hamburger.addEventListener('click', () => {
+    const isOpen = navMenu.classList.toggle('open');
+    hamburger.classList.toggle('open', isOpen);
+    hamburger.setAttribute('aria-expanded', String(isOpen));
+  });
 
-  // 3. Efek Navbar & Tombol Back-to-Top saat Scroll
+  navMenu.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', closeMenu);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+}
+
+// 4. Efek bayangan navbar & tombol kembali ke atas
+function initScrollEffects() {
   const navbar = document.getElementById('navbar');
   const backToTop = document.getElementById('backToTop');
 
   window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    if (navbar) {
-      navbar.classList.toggle('scrolled', scrollY > 20);
-    }
-    if (backToTop) {
-      backToTop.classList.toggle('show', scrollY > 400);
-    }
-  });
+    const y = window.scrollY;
+    if (navbar) navbar.classList.toggle('scrolled', y > 24);
+    if (backToTop) backToTop.classList.toggle('show', y > 420);
+  }, { passive: true });
 
   if (backToTop) {
     backToTop.addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
+}
 
-  // 4. Filter Katalog Produk (Homepage)
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const productCards = document.querySelectorAll('.product-card');
+// 5. Scroll Spy untuk menyorot menu navigasi aktif
+function initScrollSpy() {
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
+  if (!sections.length || !navLinks.length) return;
 
-  if (filterBtns.length > 0 && productCards.length > 0) {
-    filterBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        filterBtns.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const activeId = `#${entry.target.id}`;
+          navLinks.forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('href') === activeId);
+          });
+        }
+      });
+    },
+    { rootMargin: '-35% 0px -55% 0px' }
+  );
 
-        const filterValue = btn.dataset.filter;
-        productCards.forEach((card) => {
-          const match = filterValue === 'all' || card.dataset.category === filterValue;
-          card.classList.toggle('hidden', !match);
-        });
+  sections.forEach((sec) => observer.observe(sec));
+}
+
+// 6. Filter Katalog Produk
+function initProductFilter() {
+  const buttons = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.product-card');
+  if (!buttons.length || !cards.length) return;
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+
+      const filter = btn.dataset.filter;
+      cards.forEach((card) => {
+        const match = filter === 'all' || card.dataset.category === filter;
+        card.classList.toggle('hidden', !match);
       });
     });
-  }
+  });
+}
 
-  // 5. Auto-isi kolom pesan saat tombol "Pesan" produk/paket diklik
-  const orderTriggers = document.querySelectorAll('.order-trigger');
+// 7. Auto-isi dropdown & kolom pesan saat tombol "Pesan / Pilih Paket" diklik
+function initOrderTriggers() {
+  const triggers = document.querySelectorAll('.order-trigger');
+  const layananSelect = document.getElementById('layanan');
   const pesanInput = document.getElementById('pesan');
 
-  orderTriggers.forEach((trigger) => {
+  triggers.forEach((trigger) => {
     trigger.addEventListener('click', () => {
-      const productName = trigger.dataset.product;
-      if (pesanInput && productName) {
-        pesanInput.value = `Halo Lumina Candle, saya tertarik memesan: ${productName}. Mohon info ketersediaannya.`;
+      const service = trigger.dataset.service;
+      const product = trigger.dataset.product;
+
+      if (layananSelect && service) {
+        const optionExists = Array.from(layananSelect.options).some((opt) => opt.value === service);
+        if (optionExists) layananSelect.value = service;
+      }
+
+      if (pesanInput && product) {
+        pesanInput.value = `Halo Lumina Candle, saya tertarik memesan ${product}. Mohon informasi ketersediaan dan estimasi pengirimannya.`;
+        pesanInput.focus({ preventScroll: true });
       }
     });
   });
+}
 
-  // 6. FAQ Accordion (Landing Page)
-  const faqQuestions = document.querySelectorAll('.faq-question');
-  faqQuestions.forEach((btn) => {
+// 8. FAQ Accordion (otomatis menutup item lain agar rapi)
+function initFaqAccordion() {
+  const items = document.querySelectorAll('.faq-item');
+  if (!items.length) return;
+
+  items.forEach((item) => {
+    const btn = item.querySelector('.faq-question');
+    const answer = item.querySelector('.faq-answer');
+    if (!btn || !answer) return;
+
     btn.addEventListener('click', () => {
-      const item = btn.parentElement;
-      const answer = item.querySelector('.faq-answer');
-      const isOpen = item.classList.toggle('open');
+      const willOpen = !item.classList.contains('open');
 
-      btn.setAttribute('aria-expanded', String(isOpen));
-      answer.style.maxHeight = isOpen ? `${answer.scrollHeight}px` : null;
+      items.forEach((other) => {
+        other.classList.remove('open');
+        const otherBtn = other.querySelector('.faq-question');
+        const otherAns = other.querySelector('.faq-answer');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        if (otherAns) otherAns.style.maxHeight = null;
+      });
+
+      if (willOpen) {
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        answer.style.maxHeight = `${answer.scrollHeight}px`;
+      }
     });
   });
+}
 
-  // 7. Validasi Formulir Kontak / Pemesanan
-  const contactForm = document.getElementById('contactForm');
-  if (contactForm) {
-    const nama = document.getElementById('nama');
-    const email = document.getElementById('email');
-    const telepon = document.getElementById('telepon');
-    const layanan = document.getElementById('layanan');
-    const pesan = document.getElementById('pesan');
-    const formSuccess = document.getElementById('formSuccess');
+// 9. Validasi Formulir + Tautan Kirim ke WhatsApp
+function initContactForm() {
+  const form = document.getElementById('contactForm');
+  if (!form) return;
 
-    const setError = (input, errId, message) => {
-      const errEl = document.getElementById(errId);
-      if (message) {
-        input.classList.add('input-error');
-        errEl.textContent = message;
-      } else {
-        input.classList.remove('input-error');
-        errEl.textContent = '';
-      }
-    };
+  const fields = {
+    nama: document.getElementById('nama'),
+    email: document.getElementById('email'),
+    telepon: document.getElementById('telepon'),
+    layanan: document.getElementById('layanan'),
+    pesan: document.getElementById('pesan'),
+  };
+  const feedback = document.getElementById('formFeedback');
 
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      let isValid = true;
-      formSuccess.classList.remove('show');
+  const setError = (key, msg) => {
+    const input = fields[key];
+    const errEl = document.getElementById(`err-${key}`);
+    if (!input || !errEl) return;
+    input.classList.toggle('input-error', Boolean(msg));
+    errEl.textContent = msg;
+  };
 
-      // Validasi Nama
-      if (nama.value.trim().length < 3) {
-        setError(nama, 'err-nama', 'Nama minimal terdiri dari 3 karakter.');
-        isValid = false;
-      } else {
-        setError(nama, 'err-nama', '');
-      }
+  // Hapus pesan error saat pengguna mulai mengetik ulang
+  Object.keys(fields).forEach((key) => {
+    const input = fields[key];
+    if (!input) return;
+    input.addEventListener('input', () => setError(key, ''));
+    input.addEventListener('change', () => setError(key, ''));
+  });
 
-      // Validasi Email
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.value.trim())) {
-        setError(email, 'err-email', 'Masukkan alamat email yang valid.');
-        isValid = false;
-      } else {
-        setError(email, 'err-email', '');
-      }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let valid = true;
+    feedback.classList.remove('show');
 
-      // Validasi WhatsApp / Telepon
-      const phoneClean = telepon.value.replace(/[\s-]/g, '');
-      const phoneRegex = /^(\+62|62|0)[0-9]{9,13}$/;
-      if (!phoneRegex.test(phoneClean)) {
-        setError(telepon, 'err-telepon', 'Masukkan nomor WhatsApp yang valid (contoh: 081234567890).');
-        isValid = false;
-      } else {
-        setError(telepon, 'err-telepon', '');
-      }
+    const namaVal = fields.nama.value.trim();
+    const emailVal = fields.email.value.trim();
+    const telpClean = fields.telepon.value.replace(/[\s-]/g, '');
+    const layananVal = fields.layanan.value;
+    const pesanVal = fields.pesan.value.trim();
 
-      // Validasi Pilihan Layanan/Paket
-      if (!layanan.value) {
-        setError(layanan, 'err-layanan', 'Silakan pilih salah satu opsi.');
-        isValid = false;
-      } else {
-        setError(layanan, 'err-layanan', '');
-      }
+    if (namaVal.length < 3) {
+      setError('nama', 'Nama minimal terdiri dari 3 karakter.');
+      valid = false;
+    }
 
-      // Validasi Pesan
-      if (pesan.value.trim().length < 10) {
-        setError(pesan, 'err-pesan', 'Mohon tulis detail pesan minimal 10 karakter.');
-        isValid = false;
-      } else {
-        setError(pesan, 'err-pesan', '');
-      }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      setError('email', 'Masukkan alamat email yang valid.');
+      valid = false;
+    }
 
-      if (isValid) {
-        formSuccess.textContent = `Terima kasih, ${nama.value.trim()}! Pesan Anda telah kami terima. Tim kami akan segera menghubungi Anda via WhatsApp.`;
-        formSuccess.classList.add('show');
-        contactForm.reset();
-      }
-    });
-  }
+    if (!/^(\+62|62|0)[0-9]{9,13}$/.test(telpClean)) {
+      setError('telepon', 'Masukkan nomor WhatsApp yang valid (contoh: 081234567890).');
+      valid = false;
+    }
 
-  // 8. Animasi Muncul Saat Scroll (Scroll Reveal)
-  const reveals = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('active');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
+    if (!layananVal) {
+      setError('layanan', 'Silakan pilih kebutuhan atau paket terlebih dahulu.');
+      valid = false;
+    }
+
+    if (pesanVal.length < 10) {
+      setError('pesan', 'Mohon isi detail pesan minimal 10 karakter.');
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    const waText = encodeURIComponent(
+      `Halo Lumina Candle!\n` +
+      `Nama: ${namaVal}\n` +
+      `Email: ${emailVal}\n` +
+      `WhatsApp: ${telpClean}\n` +
+      `Kebutuhan: ${layananVal}\n` +
+      `Pesan: ${pesanVal}`
     );
-    reveals.forEach((el) => observer.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add('active'));
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+
+    feedback.innerHTML = `
+      Terima kasih, <strong>${namaVal}</strong>! Data pesanan Anda sudah valid dan siap diproses.<br>
+      <a href="${waUrl}" target="_blank" rel="noopener noreferrer">Lanjutkan Kirim via WhatsApp &rarr;</a>
+    `;
+    feedback.classList.add('show');
+    form.reset();
+  });
+}
+
+// 10. Animasi Scroll Reveal
+function initRevealAnimation() {
+  const elements = document.querySelectorAll('.reveal');
+  if (!elements.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    elements.forEach((el) => el.classList.add('active'));
+    return;
   }
-});
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.1 }
+  );
+
+  elements.forEach((el) => observer.observe(el));
+}
