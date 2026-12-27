@@ -1,5 +1,5 @@
 // Ubah nomor WhatsApp bisnis Anda di sini (format internasional tanpa tanda + atau 0 di depan)
-const WHATSAPP_NUMBER = '6281234567890';
+const WHATSAPP_NUMBER = '6289604792836';
 
 document.addEventListener('DOMContentLoaded', () => {
   initFooterYear();
