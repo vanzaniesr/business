@@ -1,4 +1,4 @@
-// Ubah nomor WhatsApp bisnis Anda di sini (format internasional tanpa tanda + atau 0 di depan)
+// Ganti nomor WhatsApp bisnis Anda di sini (format 62 tanpa tanda + atau 0 di depan)
 const WHATSAPP_NUMBER = '6289604792836';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -22,53 +22,75 @@ function initFooterYear() {
   }
 }
 
-// 2. Smart Image Loader: otomatis coba ekstensi lain jika .jpg gagal, plus fallback visual rapi
+// 2. Smart Image Loader: mencoba variasi ekstensi & folder, lalu placeholder logo LUMINA
 function initSmartImages() {
-  const fallbackExts = ['.jpeg', '.png', '.JPG', '.JPEG', '.PNG', '.webp', '.jpg.jpg'];
-
-  const createPlaceholderSvg = (label) => {
-    const safeLabel = (label || 'Lumina Candle').replace(/[<>&"]/g, '');
+  const createLuminaPlaceholder = (label) => {
+    const safeLabel = (label || 'LUMINA').replace(/[<>&"]/g, '').slice(0, 36);
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
         <defs>
-          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#F3ECE1"/>
-            <stop offset="100%" stop-color="#E5D5C3"/>
+          <linearGradient id="luminaBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F8FAFC"/>
+            <stop offset="55%" stop-color="#DCEAF7"/>
+            <stop offset="100%" stop-color="#A3C9E2"/>
           </linearGradient>
         </defs>
-        <rect width="600" height="450" fill="url(#bg)"/>
-        <rect x="245" y="170" width="110" height="145" rx="14" fill="#A85D3B" opacity="0.88"/>
-        <ellipse cx="300" cy="170" rx="55" ry="12" fill="#C98A68"/>
-        <path d="M300 112 C314 134 314 152 300 160 C286 152 286 134 300 112 Z" fill="#E8B96A"/>
-        <text x="300" y="365" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#5A4A3E">${safeLabel}</text>
+        <rect width="600" height="450" fill="url(#luminaBg)"/>
+        <g transform="translate(245, 118) scale(1.1)" fill="none">
+          <path d="M41 30 C37 23 44 17 39 10" stroke="#628ECB" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M50 28 C46 20 54 13 49 5" stroke="#628ECB" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M59 30 C55 23 62 17 57 10" stroke="#628ECB" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M35 28 A29 29 0 0 0 21 53" stroke="#102A43" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M65 28 A29 29 0 0 1 79 49" stroke="#102A43" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M22 61 A29 29 0 0 0 47 84" stroke="#102A43" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M78 60 A29 29 0 0 1 53 84" stroke="#102A43" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M50 74 C36 66 31 53 33 43 C44 43 52 54 50 74 Z" stroke="#628ECB" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M50 74 C64 66 69 53 67 43 C56 43 48 54 50 74 Z" stroke="#628ECB" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M50 74 C39 62 39 46 50 36 C61 46 61 62 50 74 Z" stroke="#A3C9E2" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M49 76 C30 74 22 64 19 54 C33 52 44 61 49 76 Z" fill="#F8FAFC" stroke="#102A43" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M51 76 C70 72 78 58 84 46 C70 46 56 58 51 76 Z" fill="#F8FAFC" stroke="#102A43" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M50 75 L52 89" stroke="#102A43" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <text x="300" y="295" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="26" letter-spacing="8" fill="#102A43">LUMINA</text>
+        <text x="300" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#486581">${safeLabel}</text>
       </svg>`;
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
   };
 
-  const tryNextSource = (img) => {
+  const tryNextCandidate = (img) => {
     const base = img.dataset.base;
-    let index = parseInt(img.dataset.fallbackIndex || '0', 10);
+    const candidates = base
+      ? [
+          `${base}.jpg`,
+          `${base}.png`,
+          `${base}.webp`,
+          `${base}.JPEG`,
+          `${base}.JPG`,
+          `images/${base}.jpeg`,
+          `images/${base}.jpg`,
+          `images/${base}.png`,
+        ]
+      : [];
 
-    if (base && index < fallbackExts.length) {
-      img.dataset.fallbackIndex = String(index + 1);
-      img.src = `${base}${fallbackExts[index]}`;
+    const idx = parseInt(img.dataset.fallbackIdx || '0', 10);
+    if (idx < candidates.length) {
+      img.dataset.fallbackIdx = String(idx + 1);
+      img.src = candidates[idx];
     } else if (!img.dataset.placeholderApplied) {
       img.dataset.placeholderApplied = 'true';
-      img.src = createPlaceholderSvg(img.alt);
+      img.src = createLuminaPlaceholder(img.alt);
     }
   };
 
   document.querySelectorAll('img.smart-img').forEach((img) => {
-    img.addEventListener('error', () => tryNextSource(img));
-
-    // Tangani kasus gambar sudah gagal dimuat sebelum DOMContentLoaded selesai
+    img.addEventListener('error', () => tryNextCandidate(img));
     if (img.complete && img.naturalWidth === 0) {
-      tryNextSource(img);
+      tryNextCandidate(img);
     }
   });
 }
 
-// 3. Mobile Hamburger Menu + tutup dengan klik link / tombol Escape
+// 3. Mobile Hamburger Menu
 function initMobileNav() {
   const hamburger = document.getElementById('hamburger');
   const navMenu = document.getElementById('navMenu');
@@ -95,7 +117,7 @@ function initMobileNav() {
   });
 }
 
-// 4. Efek bayangan navbar & tombol kembali ke atas
+// 4. Efek Navbar & Back-to-Top saat Scroll
 function initScrollEffects() {
   const navbar = document.getElementById('navbar');
   const backToTop = document.getElementById('backToTop');
@@ -113,11 +135,11 @@ function initScrollEffects() {
   }
 }
 
-// 5. Scroll Spy untuk menyorot menu navigasi aktif
+// 5. Scroll Spy
 function initScrollSpy() {
   const sections = document.querySelectorAll('section[id]');
   const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
-  if (!sections.length || !navLinks.length) return;
+  if (!sections.length || !navLinks.length || !('IntersectionObserver' in window)) return;
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -161,7 +183,7 @@ function initProductFilter() {
   });
 }
 
-// 7. Auto-isi dropdown & kolom pesan saat tombol "Pesan / Pilih Paket" diklik
+// 7. Auto-isi Dropdown & Pesan saat klik tombol "Pesan / Pilih Paket"
 function initOrderTriggers() {
   const triggers = document.querySelectorAll('.order-trigger');
   const layananSelect = document.getElementById('layanan');
@@ -173,19 +195,19 @@ function initOrderTriggers() {
       const product = trigger.dataset.product;
 
       if (layananSelect && service) {
-        const optionExists = Array.from(layananSelect.options).some((opt) => opt.value === service);
-        if (optionExists) layananSelect.value = service;
+        const exists = Array.from(layananSelect.options).some((opt) => opt.value === service);
+        if (exists) layananSelect.value = service;
       }
 
       if (pesanInput && product) {
-        pesanInput.value = `Halo Lumina Candle, saya tertarik memesan ${product}. Mohon informasi ketersediaan dan estimasi pengirimannya.`;
+        pesanInput.value = `Halo LUMINA, saya tertarik memesan ${product}. Mohon info ketersediaan dan estimasi pengirimannya.`;
         pesanInput.focus({ preventScroll: true });
       }
     });
   });
 }
 
-// 8. FAQ Accordion (otomatis menutup item lain agar rapi)
+// 8. FAQ Accordion
 function initFaqAccordion() {
   const items = document.querySelectorAll('.faq-item');
   if (!items.length) return;
@@ -215,7 +237,7 @@ function initFaqAccordion() {
   });
 }
 
-// 9. Validasi Formulir + Tautan Kirim ke WhatsApp
+// 9. Validasi Formulir + Tautan Kirim via WhatsApp (aman dari XSS)
 function initContactForm() {
   const form = document.getElementById('contactForm');
   if (!form) return;
@@ -237,7 +259,6 @@ function initContactForm() {
     errEl.textContent = msg;
   };
 
-  // Hapus pesan error saat pengguna mulai mengetik ulang
   Object.keys(fields).forEach((key) => {
     const input = fields[key];
     if (!input) return;
@@ -249,6 +270,7 @@ function initContactForm() {
     e.preventDefault();
     let valid = true;
     feedback.classList.remove('show');
+    feedback.textContent = '';
 
     const namaVal = fields.nama.value.trim();
     const emailVal = fields.email.value.trim();
@@ -284,19 +306,23 @@ function initContactForm() {
     if (!valid) return;
 
     const waText = encodeURIComponent(
-      `Halo Lumina Candle!\n` +
+      `Halo LUMINA!\n` +
       `Nama: ${namaVal}\n` +
       `Email: ${emailVal}\n` +
       `WhatsApp: ${telpClean}\n` +
       `Kebutuhan: ${layananVal}\n` +
       `Pesan: ${pesanVal}`
     );
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
 
-    feedback.innerHTML = `
-      Terima kasih, <strong>${namaVal}</strong>! Data pesanan Anda sudah valid dan siap diproses.<br>
-      <a href="${waUrl}" target="_blank" rel="noopener noreferrer">Lanjutkan Kirim via WhatsApp &rarr;</a>
-    `;
+    const textNode = document.createTextNode(`Terima kasih, ${namaVal}! Data Anda sudah valid dan siap diproses.`);
+    const br = document.createElement('br');
+    const waLink = document.createElement('a');
+    waLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    waLink.textContent = 'Lanjutkan Kirim via WhatsApp →';
+
+    feedback.append(textNode, br, waLink);
     feedback.classList.add('show');
     form.reset();
   });
