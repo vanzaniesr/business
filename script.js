@@ -1,5 +1,5 @@
 // Ganti nomor WhatsApp bisnis Anda di sini (format 62 tanpa tanda + atau 0 di depan)
-const WHATSAPP_NUMBER = '6289604792836';
+const WHATSAPP_NUMBER = '6281234567890';
 
 document.addEventListener('DOMContentLoaded', () => {
   initFooterYear();
@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initScrollEffects();
   initScrollSpy();
-  initProductFilter();
   initOrderTriggers();
   initFaqAccordion();
   initContactForm();
@@ -25,7 +24,7 @@ function initFooterYear() {
 // 2. Smart Image Loader: mencoba variasi ekstensi & folder, lalu placeholder logo LUMINA
 function initSmartImages() {
   const createLuminaPlaceholder = (label) => {
-    const safeLabel = (label || 'LUMINA').replace(/[<>&"]/g, '').slice(0, 36);
+    const safeLabel = (label || 'LUMINA').replace(/[<>&"]/g, '').slice(0, 38);
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
         <defs>
@@ -158,32 +157,7 @@ function initScrollSpy() {
   sections.forEach((sec) => observer.observe(sec));
 }
 
-// 6. Filter Katalog Produk
-function initProductFilter() {
-  const buttons = document.querySelectorAll('.filter-btn');
-  const cards = document.querySelectorAll('.product-card');
-  if (!buttons.length || !cards.length) return;
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      buttons.forEach((b) => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-
-      const filter = btn.dataset.filter;
-      cards.forEach((card) => {
-        const match = filter === 'all' || card.dataset.category === filter;
-        card.classList.toggle('hidden', !match);
-      });
-    });
-  });
-}
-
-// 7. Auto-isi Dropdown & Pesan saat klik tombol "Pesan / Pilih Paket"
+// 6. Auto-isi Dropdown & Pesan saat klik tombol "Pesan / Pilih"
 function initOrderTriggers() {
   const triggers = document.querySelectorAll('.order-trigger');
   const layananSelect = document.getElementById('layanan');
@@ -200,14 +174,14 @@ function initOrderTriggers() {
       }
 
       if (pesanInput && product) {
-        pesanInput.value = `Halo LUMINA, saya tertarik memesan ${product}. Mohon info ketersediaan dan estimasi pengirimannya.`;
+        pesanInput.value = `Halo LUMINA, saya tertarik memesan ${product} (lilin bunga berbahan dasar minyak jelantah). Mohon info harga dan ketersediaannya.`;
         pesanInput.focus({ preventScroll: true });
       }
     });
   });
 }
 
-// 8. FAQ Accordion
+// 7. FAQ Accordion
 function initFaqAccordion() {
   const items = document.querySelectorAll('.faq-item');
   if (!items.length) return;
@@ -237,7 +211,7 @@ function initFaqAccordion() {
   });
 }
 
-// 9. Validasi Formulir + Tautan Kirim via WhatsApp (aman dari XSS)
+// 8. Validasi Formulir + Tautan Kirim via WhatsApp
 function initContactForm() {
   const form = document.getElementById('contactForm');
   if (!form) return;
@@ -294,7 +268,7 @@ function initContactForm() {
     }
 
     if (!layananVal) {
-      setError('layanan', 'Silakan pilih kebutuhan atau paket terlebih dahulu.');
+      setError('layanan', 'Silakan pilih produk atau kebutuhan terlebih dahulu.');
       valid = false;
     }
 
@@ -310,7 +284,7 @@ function initContactForm() {
       `Nama: ${namaVal}\n` +
       `Email: ${emailVal}\n` +
       `WhatsApp: ${telpClean}\n` +
-      `Kebutuhan: ${layananVal}\n` +
+      `Produk: ${layananVal}\n` +
       `Pesan: ${pesanVal}`
     );
 
@@ -328,7 +302,7 @@ function initContactForm() {
   });
 }
 
-// 10. Animasi Scroll Reveal
+// 9. Animasi Scroll Reveal
 function initRevealAnimation() {
   const elements = document.querySelectorAll('.reveal');
   if (!elements.length) return;
